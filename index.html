@@ -1,4 +1,8 @@
 <!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta id="theme-color-meta" name="theme-color" content="#F4F6FA">
   <title>Le calendrier des sciences — Lycée Lino Ventura</title>
 
@@ -699,6 +703,168 @@
       border-color: var(--accent-primary);
     }
 
+    /* =========================================================================
+       CARTE DU JOUR EN VEDETTE + AUTRES JOURS REPLIABLES
+       ========================================================================= */
+    .other-days-label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.35rem;
+      padding: 0 0.25rem;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    .other-days-label::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border-color);
+    }
+
+    .day-accordion {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-color);
+      border-radius: 18px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      animation: fadeUp 0.25s ease-out both;
+      transition: border-color 0.2s ease, background-color 0.3s ease;
+    }
+
+    .day-accordion[open] {
+      border-color: var(--accent-primary);
+    }
+
+    .day-summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      user-select: none;
+      transition: background-color 0.2s ease;
+    }
+
+    .day-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .day-summary::marker {
+      content: "";
+    }
+
+    .day-summary:hover {
+      background: var(--bg-subtle);
+    }
+
+    .day-summary-accent {
+      width: 4px;
+      align-self: stretch;
+      min-height: 36px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .day-summary-emoji {
+      font-size: 1.45rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .day-summary-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .day-summary-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+
+    .day-summary-count {
+      padding: 0.08rem 0.42rem;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-size: 0.68rem;
+    }
+
+    .day-summary-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .day-summary-chevron {
+      flex-shrink: 0;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      line-height: 1;
+      transition: transform 0.22s ease, color 0.2s ease;
+    }
+
+    .day-accordion[open] .day-summary-chevron {
+      transform: rotate(90deg);
+      color: var(--accent-primary);
+    }
+
+    .day-accordion-body {
+      padding: 0.7rem 0.7rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      border-top: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+    }
+
+    .day-accordion-body .fact-card {
+      border-radius: 16px;
+      border-width: 1.5px;
+      box-shadow: none;
+    }
+
+    .empty-compact {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.68rem 1rem;
+      border-radius: 14px;
+      border: 1.5px dashed var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+    }
+
+    .empty-compact strong {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+    
     /* État vide */
     .empty-card {
       background: var(--bg-card);
@@ -1034,7 +1200,7 @@
           border: 'var(--cat-maths-border)'
         },
         tech: {
-          label: 'Inventions & Tech',
+          label: 'Tech',
           emoji: '⚙️',
           color: 'var(--cat-tech)',
           bg: 'var(--cat-tech-bg)',
@@ -1048,14 +1214,14 @@
           border: 'var(--cat-espace-border)'
         },
         nature: {
-          label: 'Corps & Nature',
+          label: 'Vivant',
           emoji: '🧬',
           color: 'var(--cat-nature)',
           bg: 'var(--cat-nature-bg)',
           border: 'var(--cat-nature-border)'
         },
         hasard: {
-          label: 'Coups de chance & Fails',
+          label: 'Fails',
           emoji: '🍀',
           color: 'var(--cat-hasard)',
           bg: 'var(--cat-hasard-bg)',
@@ -1423,45 +1589,107 @@
         let html = '';
         let totalRendered = 0;
 
-        weekDays.forEach((d, idx) => {
-          const key = toMMDD(d);
-          const isToday = isSameDay(d, state.today);
-          const dayTitle = DAYS_FR[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS_SHORT[d.getMonth()];
-
-          let dayFacts = factsInWeek.filter(f => f.date === key);
-          if (state.activeCategory !== 'all') {
-            dayFacts = dayFacts.filter(f => f.category === state.activeCategory);
+        // Mode filtré : on affiche directement les cartes correspondantes dépliées
+        if (state.activeCategory !== 'all') {
+          weekDays.forEach((d, idx) => {
+            const key = toMMDD(d);
+            const isToday = isSameDay(d, state.today);
+            const dayTitle = DAYS_FR[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS_SHORT[d.getMonth()];
+            const dayFacts = factsInWeek.filter(f => f.date === key && f.category === state.activeCategory);
             if (dayFacts.length === 0) return;
+
+            totalRendered += dayFacts.length;
+            html += `
+              <section class="day-group ${isToday ? 'is-today' : ''}" ${isToday ? 'id="today-card-anchor"' : ''} style="animation-delay:${idx * 35}ms">
+                <div class="day-header">
+                  <div class="day-title-wrap">
+                    <span class="day-label">${escapeHtml(dayTitle)}</span>
+                    ${isToday ? '<span class="today-badge"><span class="pulse-dot"></span>Aujourd\'hui</span>' : ''}
+                  </div>
+                </div>
+                ${dayFacts.map(f => renderFactCard(f, isToday)).join('')}
+              </section>
+            `;
+          });
+
+          if (totalRendered === 0) {
+            const cat = CATEGORIES[state.activeCategory];
+            html = `
+              <div class="filter-empty-state">
+                <div class="big-emoji">${cat ? cat.emoji : '🔍'}</div>
+                <h3>Aucun fait « ${escapeHtml(cat ? cat.label : '')} » cette semaine</h3>
+                <p style="margin-bottom:0.9rem;">Essaie une autre catégorie ou navigue vers une autre semaine !</p>
+                <button type="button" id="btn-show-all" class="btn btn-primary">Voir toutes les catégories</button>
+              </div>
+            `;
+          }
+        } else {
+          // Mode normal : carte du jour en vedette tout en haut + autres jours repliés
+          const todayDay = weekDays.find(d => isSameDay(d, state.today));
+          const otherDays = weekDays.filter(d => !isSameDay(d, state.today));
+
+          if (todayDay) {
+            const key = toMMDD(todayDay);
+            const dayTitle = DAYS_FR[todayDay.getDay()] + ' ' + todayDay.getDate() + ' ' + MONTHS_SHORT[todayDay.getMonth()];
+            const dayFacts = factsInWeek.filter(f => f.date === key);
+
+            html += `
+              <section class="day-group is-today" id="today-card-anchor">
+                <div class="day-header">
+                  <div class="day-title-wrap">
+                    <span class="day-label">${escapeHtml(dayTitle)}</span>
+                    <span class="today-badge"><span class="pulse-dot"></span>Aujourd'hui</span>
+                  </div>
+                </div>
+                ${dayFacts.length > 0
+                  ? dayFacts.map(f => renderFactCard(f, true)).join('')
+                  : renderEmptyDay()
+                }
+              </section>
+              <div class="other-days-label">Les autres jours de la semaine</div>
+            `;
+          } else {
+            html += `<div class="other-days-label">Appuie sur un jour pour lire l'anecdote</div>`;
           }
 
-          totalRendered += dayFacts.length;
+          otherDays.forEach((d, idx) => {
+            const key = toMMDD(d);
+            const dayTitle = DAYS_FR[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS_SHORT[d.getMonth()];
+            const dayFacts = factsInWeek.filter(f => f.date === key);
 
-          html += `
-            <section class="day-group ${isToday ? 'is-today' : ''}" ${isToday ? 'id="today-card-anchor"' : ''} style="animation-delay:${idx * 35}ms">
-              <div class="day-header">
-                <div class="day-title-wrap">
-                  <span class="day-label">${escapeHtml(dayTitle)}</span>
-                  ${isToday ? '<span class="today-badge"><span class="pulse-dot"></span>Aujourd\'hui</span>' : ''}
+            if (dayFacts.length === 0) {
+              html += `
+                <div class="empty-compact">
+                  <strong>${escapeHtml(dayTitle)}</strong>
+                  <span>Jour libre</span>
                 </div>
-              </div>
-              ${dayFacts.length > 0
-                ? dayFacts.map(f => renderFactCard(f, isToday)).join('')
-                : renderEmptyDay()
-              }
-            </section>
-          `;
-        });
+              `;
+              return;
+            }
 
-        if (state.activeCategory !== 'all' && totalRendered === 0) {
-          const cat = CATEGORIES[state.activeCategory];
-          html = `
-            <div class="filter-empty-state">
-              <div class="big-emoji">${cat ? cat.emoji : '🔍'}</div>
-              <h3>Aucun fait « ${escapeHtml(cat ? cat.label : '')} » cette semaine</h3>
-              <p style="margin-bottom:0.9rem;">Essaie une autre catégorie ou navigue vers une autre semaine !</p>
-              <button type="button" id="btn-show-all" class="btn btn-primary">Voir toutes les catégories</button>
-            </div>
-          `;
+            const first = dayFacts[0];
+            const cat = CATEGORIES[first.category] || CATEGORIES.tech;
+
+            html += `
+              <details class="day-accordion" style="animation-delay:${idx * 25}ms">
+                <summary class="day-summary">
+                  <span class="day-summary-accent" style="background:${cat.color};"></span>
+                  <span class="day-summary-emoji" aria-hidden="true">${escapeHtml(first.emoji)}</span>
+                  <div class="day-summary-main">
+                    <div class="day-summary-meta">
+                      <span>${escapeHtml(dayTitle)}</span>
+                      ${dayFacts.length > 1 ? `<span class="day-summary-count">${dayFacts.length} faits</span>` : ''}
+                    </div>
+                    <div class="day-summary-title">${escapeHtml(first.title)}</div>
+                  </div>
+                  <span class="day-summary-chevron" aria-hidden="true">›</span>
+                </summary>
+                <div class="day-accordion-body">
+                  ${dayFacts.map(f => renderFactCard(f, false)).join('')}
+                </div>
+              </details>
+            `;
+          });
         }
 
         feed.innerHTML = html;
@@ -1578,7 +1806,7 @@
         if (v.includes('math')) return 'maths';
         if (v.includes('tech') || v.includes('invent')) return 'tech';
         if (v.includes('espace') || v.includes('space')) return 'espace';
-        if (v.includes('nature') || v.includes('corps') || v.includes('bio') || v.includes('sant')) return 'nature';
+        if (v.includes('nature') || v.includes('corps') || v.includes('bio') || v.includes('sant') || v.includes('vivant')) return 'nature';
         if (v.includes('chance') || v.includes('fail') || v.includes('hasard')) return 'hasard';
         return CATEGORIES[v] ? v : 'tech';
       }
