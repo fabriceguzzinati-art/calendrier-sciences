@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>Calendrier des Sciences — Lycée Pro</title>
+
+  <!-- Google Fonts : Space Grotesk (titres/chiffres) & Plus Jakarta Sans (texte) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            lab: {
+              bg: '#FAF9F6',
+              ink: '#1E1B2E',
+              muted: '#5A5570',
+              border: '#E5E1EC',
+            },
+            theme: {
+              maths: '#6C3CE9',
+              mathsBg: '#EFEAFF',
+              tech: '#F26419',
+              techBg: '#FFF0E6',
+              espace: '#0284C7',
+              espaceBg: '#E5F4FC',
+              nature: '#0D9488',
+              natureBg: '#E5F7F5',
+              hasard: '#DB2777',
+              hasardBg: '#FCE7F3',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Fond clair façon cahier de laboratoire à pointillés subtils */
+    body {
+      background-color: #FAF9F6;
+      background-image: radial-gradient(#D8D3E3 1.15px, transparent 1.15px);
+      background-size: 20px 20px;
+      color: #1E1B2E;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Style néo-bento : bordures nettes et légères ombres franches */
+    .bento-card {
+      box-shadow: 0 4px 0 rgba(30, 27, 46, 0.08);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.2s ease;
+    }
+    .bento-card:active {
+      transform: translateY(1px);
+      box-shadow: 0 2px 0 rgba(30, 27, 46, 0.08);
+    }
+    .bento-btn {
+      box-shadow: 0 3px 0 rgba(30, 27, 46, 0.12);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+    }
+    .bento-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(30, 27, 46, 0.12);
+    }
+
+    /* Barre de filtres défilable proprement sur mobile sans scrollbar visible */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Animation discrète du badge Aujourd'hui */
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .pulse-dot {
+      animation: pulseDot 2s infinite ease-in-out;
+    }
+
+    /* Animation d'apparition des cartes */
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-card {
+      animation: slideUpFade 0.28s ease-out forwards;
+    }
+
+    /* Toast de notification */
+    #toast {
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Conteneur principal centré façon smartphone (très confortable sur PC aussi) -->
+  <div class="w-full max-w-lg mx-auto px-3.5 sm:px-4 pt-5 pb-12 flex-1 flex flex-col">
+
+    <!-- EN-TÊTE -->
+    <header class="mb-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-lab-border text-[11px] font-bold uppercase tracking-wider text-lab-muted mb-2 shadow-sm">
+            <span>🔬</span>
+            <span>Lycée Pro · 1 min / jour</span>
+          </div>
+          <h1 class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-lab-ink leading-tight">
+            Calendrier des <span class="text-theme-maths">Sciences</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-lab-muted mt-1 leading-snug">
+            Chaque semaine, l'histoire des sciences & des maths en version courte et concrète.
+          </p>
+        </div>
+
+        <!-- Bouton rapide pour sauter vers aujourd'hui (si on navigue ailleurs) -->
+        <button id="btn-scroll-today" type="button" title="Aller au jour actuel"
+          class="hidden shrink-0 items-center gap-1 px-2.5 py-2 rounded-2xl bg-theme-maths text-white text-xs font-bold bento-btn hover:bg-[#5B2FD1]">
+          <span>📍</span>
+          <span class="hidden sm:inline">Aujourd'hui</span>
+        </button>
+      </div>
+
+      <!-- Bandeau d'astuce / Raccourci démonstration 14 mars -->
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-theme-mathsBg/80 border border-theme-maths/20 text-xs">
+        <span class="text-lab-ink font-medium">
+          💡 Tu veux voir une date culte ?
+        </span>
+        <button id="btn-jump-pi-top" type="button"
+          class="inline-flex items-center gap-1 font-bold text-theme-maths hover:underline focus:outline-none">
+          <span>🥧 Tester le 14 mars (Pi Day)</span>
+          <span>→</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- CARTE DE NAVIGATION DE LA SEMAINE -->
+    <section aria-label="Navigation par semaine" class="bg-white rounded-3xl border-2 border-lab-ink/10 p-3.5 bento-card mb-4">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div>
+          <span id="week-iso-badge" class="inline-block font-display text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-lg bg-lab-ink text-white">
+            Semaine --
+          </span>
+          <h2 id="week-range-label" class="font-display text-lg sm:text-xl font-bold text-lab-ink mt-1 leading-tight">
+            Chargement…
+          </h2>
+        </div>
+        <div id="week-source-indicator" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-theme-natureBg text-theme-nature border border-theme-nature/30">
+          CSV actif
+        </div>
+      </div>
+
+      <!-- Boutons Précédente / Aujourd'hui / Suivante -->
+      <div class="grid grid-cols-3 gap-2">
+        <button id="btn-prev-week" type="button"
+          class="flex items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-lab-bg hover:bg-gray-100 border border-lab-border text-xs sm:text-sm font-bold text-lab-ink bento-btn">
+          <span>‹</span>
+          <span>Précédente</span>
+        </button>
+
+        <button id="btn-today-week" type="button"
+          class="flex items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-theme-maths hover:bg-[#5B2FD1] text-xs sm:text-sm font-bold text-white bento-btn">
+          <span>Aujourd'hui</span>
+        </button>
+
+        <button id="btn-next-week" type="button"
+          class="flex items-center justify-center gap-1 py-2.5 px-2 rounded-2xl bg-lab-bg hover:bg-gray-100 border border-lab-border text-xs sm:text-sm font-bold text-lab-ink bento-btn">
+          <span>Suivante</span>
+          <span>›</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- BANDEAU DE FILTRES PAR THÈME -->
+    <nav aria-label="Filtrer par catégorie" class="mb-4 -mx-3.5 px-3.5 sm:mx-0 sm:px-0">
+      <div id="filter-bar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1.5">
+        <!-- Généré dynamiquement par JavaScript -->
+      </div>
+    </nav>
+
+    <!-- CONTENEUR PRINCIPAL DES JOURS & CARTES -->
+    <main id="calendar-feed" class="space-y-5 flex-1">
+      <!-- Généré dynamiquement par JavaScript -->
+    </main>
+
+    <!-- PIED DE PAGE DISCRET -->
+    <footer class="mt-10 pt-5 border-t border-lab-border flex flex-col items-center gap-3 text-center">
+      <p class="text-xs text-lab-muted max-w-xs leading-relaxed">
+        Scanne le QR-Code chaque semaine pour découvrir de nouveaux faits scientifiques et techniques !
+      </p>
+      <button id="btn-open-prof" type="button"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-lab-border text-xs font-bold text-lab-muted hover:text-lab-ink hover:border-lab-ink/30 bento-btn">
+        <span>⚙️</span>
+        <span>Mode Prof</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- MODALE / TIROIR : MODE PROF -->
+  <div id="prof-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-lab-ink/40 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="prof-modal-title">
+    <div class="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl border-2 border-lab-ink/10 shadow-2xl max-h-[90vh] overflow-y-auto p-5 sm:p-6">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-theme-tech">Espace enseignant</span>
+          <h2 id="prof-modal-title" class="font-display text-xl font-bold text-lab-ink">⚙️ Mode Prof & Gestion CSV</h2>
+        </div>
+        <button id="btn-close-prof" type="button" aria-label="Fermer"
+          class="w-9 h-9 rounded-full bg-lab-bg border border-lab-border flex items-center justify-center font-bold text-lab-ink hover:bg-gray-100">
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-4 text-sm text-lab-muted">
+        <!-- Importer un CSV local -->
+        <div class="p-4 rounded-2xl bg-lab-bg border border-lab-border">
+          <h3 class="font-display font-bold text-lab-ink text-base mb-1">1. Tester votre propre fichier CSV</h3>
+          <p class="text-xs mb-3 leading-relaxed">
+            Importez un fichier <code class="px-1 py-0.5 bg-white rounded border text-[11px]">.csv</code> local (séparateur <code class="font-bold">;</code> ou <code class="font-bold">,</code>, encodé en UTF-8) pour voir vos faits immédiatement dans le calendrier.
+          </p>
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="csv-file-input"
+              class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-theme-maths text-white text-xs font-bold bento-btn hover:bg-[#5B2FD1]">
+              <span>📂 Choisir un .csv</span>
+            </label>
+            <input id="csv-file-input" type="file" accept=".csv,text/csv" class="hidden">
+
+            <button id="btn-download-template" type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-lab-border text-lab-ink text-xs font-bold bento-btn hover:bg-gray-50">
+              <span>⬇️ Modèle .csv</span>
+            </button>
+
+            <button id="btn-reset-data" type="button"
+              class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-theme-hasardBg text-theme-hasard text-xs font-bold hover:opacity-90">
+              <span>↺ Données intégrées</span>
+            </button>
+          </div>
+          <p id="csv-status-msg" class="text-xs font-semibold mt-2.5 hidden"></p>
+        </div>
+
+        <!-- Raccourci test Pi Day -->
+        <div class="p-4 rounded-2xl bg-theme-mathsBg/60 border border-theme-maths/20 flex items-center justify-between gap-3">
+          <div>
+            <h3 class="font-display font-bold text-lab-ink text-sm">2. Tester une date culte</h3>
+            <p class="text-xs mt-0.5">Aller directement à la semaine du <strong>14 mars (Journée de Pi)</strong>.</p>
+          </div>
+          <button id="btn-jump-pi-modal" type="button"
+            class="shrink-0 px-3 py-2 rounded-xl bg-theme-maths text-white text-xs font-bold bento-btn">
+            🥧 14 mars
+          </button>
+        </div>
+
+        <!-- Guide de mise en ligne -->
+        <div class="p-4 rounded-2xl bg-theme-espaceBg/60 border border-theme-espace/20">
+          <h3 class="font-display font-bold text-lab-ink text-base mb-1.5">3. Mettre en ligne gratuitement</h3>
+          <ul class="text-xs space-y-1.5 list-disc list-inside leading-relaxed text-lab-ink/85">
+            <li><strong>Option fichier unique :</strong> éditez directement le tableau <code class="bg-white px-1 rounded border text-[11px]">FAITS_SCIENCES</code> dans ce fichier HTML puis déposez-le sur <strong>La Forge des communs numériques éducatifs</strong> ou <strong>GitHub Pages</strong>.</li>
+            <li><strong>Option Google Sheets :</strong> publiez votre feuille au format CSV (<em>Fichier → Partager → Publier sur le web → .csv</em>), puis chargez cette URL via <code class="bg-white px-1 rounded border text-[11px]">fetch()</code> dans le script.</li>
+            <li><strong>QR-Code permanent :</strong> générez un QR-Code statique (SVG/PNG) pointant vers l'URL finale — il affichera toujours la semaine en cours automatiquement.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST DE CONFIRMATION -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-4">
+    <div id="toast-content" class="px-4 py-2.5 rounded-full bg-lab-ink text-white text-xs font-bold shadow-lg flex items-center gap-2">
+      <span>✅</span>
+      <span id="toast-text">Copié !</span>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * CONFIGURATION DES THÈMES
+     * =========================================================================
+     */
+    const THEMES = {
+      maths: {
+        label: 'Maths',
+        emoji: '🧮',
+        color: '#6C3CE9',
+        bg: '#EFEAFF',
+        border: '#D5C6FF'
+      },
+      tech: {
+        label: 'Inventions & Tech',
+        emoji: '⚡',
+        color: '#F26419',
+        bg: '#FFF0E6',
+        border: '#FFD4BA'
+      },
+      espace: {
+        label: 'Espace',
+        emoji: '🚀',
+        color: '#0284C7',
+        bg: '#E5F4FC',
+        border: '#B8E1F8'
+      },
+      nature: {
+        label: 'Corps & Nature',
+        emoji: '🌱',
+        color: '#0D9488',
+        bg: '#E5F7F5',
+        border: '#B4E8E2'
+      },
+      hasard: {
+        label: 'Fails & Hasard',
+        emoji: '🎲',
+        color: '#DB2777',
+        bg: '#FCE7F3',
+        border: '#F7C2DE'
+      }
+    };
+
+    const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+    const JOURS_SEMAINE = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+
+    /**
+     * =========================================================================
+     * BASE DE DONNÉES INTÉGRÉE (facile à éditer directement)
+     * Format : jour_mois ('JJ-MM'), annee, theme, emoji, titre, texte, lien_concret
+     * =========================================================================
+     */
+    const FAITS_SCIENCES = [
+      // --- Semaine du 21 au 27 décembre ---
+      {
+        jour_mois: '21-12',
+        annee: '1968',
+        theme: 'espace',
+        emoji: '🚀',
+        titre: 'Le jour où des humains ont quitté la Terre pour la première fois',
+        texte: 'La mission Apollo 8 décolle pour faire le tour de la Lune. Trois astronautes deviennent les premiers à échapper à l\'attraction terrestre et à admirer la face cachée de la Lune en direct.',
+        lien_concret: 'Le guidage de la fusée utilisait un ordinateur moins puissant qu\'une montre connectée actuelle : tout reposait sur des trajectoires mathématiques ultra-précises.'
+      },
+      {
+        jour_mois: '21-12',
+        annee: 'Hiver',
+        theme: 'nature',
+        emoji: '❄️',
+        titre: 'Pourquoi la nuit est-elle la plus longue aujourd\'hui ?',
+        texte: 'C\'est le solstice d\'hiver (autour du 21 déc.) : l\'axe de rotation de la Terre est penché à 23,5° et l\'hémisphère Nord regarde le plus loin du Soleil. À partir de demain, les journées rallongent doucement !',
+        lien_concret: 'C\'est aussi grâce à cet angle exact qu\'on oriente les panneaux solaires et les baies vitrées en BTP et éco-construction.'
+      },
+      {
+        jour_mois: '22-12',
+        annee: '1887',
+        theme: 'maths',
+        emoji: '🧮',
+        titre: 'Le génie autodidacte qui notait des formules comme des poèmes',
+        texte: 'Naissance en Inde de Srinivasa Ramanujan. Presque sans diplôme ni matériel, il remplit des cahiers de formules géniales sur les nombres et envoie une lettre à Cambridge qui bluffe tous les profs de maths.',
+        lien_concret: 'Certaines de ses formules servent encore aujourd\'hui à calculer des milliards de décimales de π et à tester la fiabilité des supercalculateurs.'
+      },
+      {
+        jour_mois: '22-12',
+        annee: '1938',
+        theme: 'nature',
+        emoji: '🐟',
+        titre: 'Le poisson qu\'on croyait mort depuis 66 millions d\'années',
+        texte: 'Au large de l\'Afrique du Sud, un chalutier remonte un drôle de poisson bleu aux nageoires presque comme des pattes : un cœlacanthe ! La science le pensait disparu en même temps que les dinosaures.',
+        lien_concret: 'Preuve qu\'observer le terrain (comme le font marins, techniciens et scientifiques) réserve toujours des surprises !'
+      },
+      {
+        jour_mois: '23-12',
+        annee: '1947',
+        theme: 'tech',
+        emoji: '⚡',
+        titre: 'La petite puce qui a rétréci tous nos appareils',
+        texte: 'Aux laboratoires Bell, trois physiciens présentent officiellement le tout premier transistor, fait de métal et de germanium. Il remplace les grosses ampoules en verre brûlantes qui équipaient les vieilles radios.',
+        lien_concret: 'Ton téléphone en contient aujourd\'hui des milliards ! C\'est la brique de base de l\'électronique, de la domotique et de l\'informatique.'
+      },
+      {
+        jour_mois: '24-12',
+        annee: '1968',
+        theme: 'espace',
+        emoji: '🌍',
+        titre: 'Le cliché qui a fait changer notre regard sur la Terre',
+        texte: 'En orbite autour de la Lune avec Apollo 8, l\'astronaute William Anders saisit une bille bleue et blanche qui se lève au-dessus d\'un sol gris désert : la célèbre photo « Lever de Terre » (Earthrise).',
+        lien_concret: 'Un rappel géant en optique et en écologie : toute l\'atmosphère qui nous permet de respirer n\'est qu\'une pellicule ultra-fine autour de notre planète.'
+      },
+      {
+        jour_mois: '24-12',
+        annee: '1818',
+        theme: 'tech',
+        emoji: '🔥',
+        titre: 'L\'homme qui a compris que chaleur et mouvement, c\'est pareil',
+        texte: 'Naissance du physicien anglais James Prescott Joule (qui était brasseur de bière de métier !). Il mesure précisément comment un effort mécanique transforme l\'énergie en chaleur.',
+        lien_concret: 'Son nom est partout : l\'unité d\'énergie, le joule (J), sur les étiquettes alimentaires en cuisine comme en électricité et mécanique.'
+      },
+      {
+        jour_mois: '25-12',
+        annee: '1642',
+        theme: 'maths',
+        emoji: '🍎',
+        titre: 'Deux dates de naissance pour Isaac Newton ?',
+        texte: 'Né un 25 décembre selon le vieux calendrier anglais de l\'époque (mais le 4 janvier 1643 selon notre calendrier actuel !), Newton invente le calcul différentiel et explique la gravitation universelle.',
+        lien_concret: 'La différence de 10 jours vient d\'une erreur d\'arrondi de l\'année solaire : les maths, ça sert même à éviter que Noël dérive en été !'
+      },
+      {
+        jour_mois: '25-12',
+        annee: '1758',
+        theme: 'espace',
+        emoji: '☄️',
+        titre: 'Une comète qui revient pile à l\'heure grâce aux maths',
+        texte: 'Le soir de Noël, un astronome amateur repère la comète de Halley. Edmond Halley avait prédit son retour par le calcul bien des années plus tôt — preuve éclatante que les lois physiques fonctionnent !',
+        lien_concret: 'Prochain passage visible prévu vers 2061 : tu pourras vérifier le calcul toi-même !'
+      },
+      {
+        jour_mois: '26-12',
+        annee: '1898',
+        theme: 'nature',
+        emoji: '☢️',
+        titre: 'Le mot « radioactivité » entre dans l\'histoire',
+        texte: 'Marie et Pierre Curie annoncent officiellement à l\'Académie des sciences la découverte d\'un nouvel élément ultra-brillant dans l\'obscurité : le radium. Marie recevra deux prix Nobel dans deux sciences différentes.',
+        lien_concret: 'Aujourd\'hui, cette découverte est à la base de la radiothérapie contre le cancer, mais aussi des règles strictes de radioprotection en labo et à l\'hôpital.'
+      },
+      {
+        jour_mois: '26-12',
+        annee: '1791',
+        theme: 'tech',
+        emoji: '⚙️',
+        titre: 'L\'ancêtre mécanique de l\'ordinateur',
+        texte: 'Naissance de Charles Babbage. Fatigué des erreurs de calcul dans les tables papier, il imagine des machines géantes à engrenages capables de faire des calculs automatiquement — le premier programme viendra d\'Ada Lovelace.',
+        lien_concret: 'Usinage, engrenages, logique algorithmique : la mécanique de précision et le code sont cousins depuis le XIXe siècle !'
+      },
+      {
+        jour_mois: '27-12',
+        annee: '1822',
+        theme: 'nature',
+        emoji: '🥛',
+        titre: 'Le savant qui a sauvé notre lait (et plein de vies)',
+        texte: 'Naissance à Dole de Louis Pasteur. En observant au microscope pourquoi le vin tournait au vinaigre, il comprend le rôle des microbes et met au point la pasteurisation ainsi que la vaccination.',
+        lien_concret: 'En cuisine, en agroalimentaire ou en santé : chauffer juste assez pour tuer les bactéries sans cuire le produit, ça vient directement de lui !'
+      },
+      {
+        jour_mois: '27-12',
+        annee: '1571',
+        theme: 'maths',
+        emoji: '🪐',
+        titre: 'Les planètes ne tournent pas en rond !',
+        texte: 'Naissance de Johannes Kepler. En épluchant des années de tableaux de mesures à la main (sans calculatrice !), il prouve que Mars dessine une ellipse autour du Soleil, pas un cercle parfait.',
+        lien_concret: 'Les ellipses servent aussi à comprendre les trajectoires de nos satellites GPS et même la forme de certaines pièces en chaudronnerie ou architecture.'
+      },
+
+      // --- Semaine suivante (28 déc. – 3 janv.) ---
+      {
+        jour_mois: '28-12',
+        annee: '1895',
+        theme: 'tech',
+        emoji: '🎬',
+        titre: 'Le premier ticket de cinéma de l\'histoire',
+        texte: 'À Paris, les frères Lumière projettent pour la première fois des films en mouvement devant un public payant grâce au Cinématographe, qui fait à la fois caméra et projecteur.',
+        lien_concret: 'Un mélange génial d\'optique, de chimie photo et d\'entraînement mécanique précis — l\'ancêtre direct de la vidéo 4K sur ton smartphone.'
+      },
+      {
+        jour_mois: '28-12',
+        annee: '1612',
+        theme: 'hasard',
+        emoji: '🔭',
+        titre: 'Galilée découvre une planète… sans le savoir',
+        texte: 'En pointant sa lunette vers Jupiter, Galilée note un petit point bleu sur son carnet. Il pense que c\'est une étoile quelconque. C\'était Neptune, qui ne sera officiellement identifiée que 234 ans plus tard !',
+        lien_concret: 'Même les plus grands génies peuvent passer à côté d\'une découverte : l\'important en labo, c\'est de toujours tout noter proprement !'
+      },
+      {
+        jour_mois: '29-12',
+        annee: '1959',
+        theme: 'tech',
+        emoji: '🔬',
+        titre: 'Et si on fabriquait des machines à l\'échelle de l\'atome ?',
+        texte: 'Le physicien Richard Feynman donne une conférence visionnaire où il parie qu\'on pourra un jour écrire toute une encyclopédie sur une tête d\'épingle. Il vient de lancer l\'idée des nanotechnologies.',
+        lien_concret: 'Des crèmes solaires transparentes aux tissus déperlants, les nano-matériaux sont partout dans l\'artisanat et l\'industrie d\'aujourd\'hui.'
+      },
+      {
+        jour_mois: '31-12',
+        annee: '1879',
+        theme: 'tech',
+        emoji: '💡',
+        titre: 'Une rue éclairée pour la première fois à la nuit tombée',
+        texte: 'Thomas Edison fait une démonstration publique de ses ampoules à incandescence devant une foule bluffée : plus de fumée de gaz, plus de flamme vacillante, juste un interrupteur à actionner.',
+        lien_concret: 'Aujourd\'hui, nos ampoules LED consomment environ 8 fois moins d\'énergie pour le même éclairage : merci les progrès de l\'électronique !'
+      },
+      {
+        jour_mois: '01-01',
+        annee: '1801',
+        theme: 'espace',
+        emoji: '🪨',
+        titre: 'Une nouvelle planète cachée entre Mars et Jupiter ?',
+        texte: 'Le soir du Nouvel An, l\'astronome italien Giuseppe Piazzi découvre Cérès. Pris d\'abord pour une comète puis une planète, c\'est le tout premier astéroïde (et planète naine) jamais repéré !',
+        lien_concret: 'Les orbites des astéroïdes sont aujourd\'hui suivies par des logiciels mathématiques automatiques pour sécuriser nos missions spatiales.'
+      },
+      {
+        jour_mois: '01-01',
+        annee: '1983',
+        theme: 'tech',
+        emoji: '🌐',
+        titre: 'L\'anniversaire technique d\'Internet',
+        texte: 'Le 1er janvier 1983, le réseau de recherche ARPANET adopte officiellement le protocole TCP/IP, le langage commun qui permet à des ordinateurs différents de se parler partout sur la planète.',
+        lien_concret: 'Chaque photo envoyée ou QR-Code scanné utilise encore ce système de petits paquets de données découpés et réassemblés !'
+      },
+      {
+        jour_mois: '02-01',
+        annee: '1959',
+        theme: 'espace',
+        emoji: '🛰️',
+        titre: 'Le premier objet humain qui s\'échappe vraiment de la Terre',
+        texte: 'La sonde Luna 1 passe tout près de la Lune et devient le tout premier engin fabriqué par l\'homme à échapper à la gravité terrestre pour tourner autour du Soleil.',
+        lien_concret: 'Pour arracher une fusée à la Terre, il faut dépasser environ 11,2 km par seconde — soit plus de 40 000 km/h !'
+      },
+
+      // --- Semaine précédente (14 – 20 déc.) ---
+      {
+        jour_mois: '14-12',
+        annee: '1900',
+        theme: 'tech',
+        emoji: '⚛️',
+        titre: 'La naissance d\'une physique complètement bizarre',
+        texte: 'Max Planck présente l\'idée que l\'énergie arrive par minuscules paquets indivisibles appelés « quanta ». Il est lui-même sceptique au début, mais il vient d\'ouvrir la porte à la physique quantique.',
+        lien_concret: 'Sans la physique quantique, pas de laser, pas d\'IRM à l\'hôpital, pas de cellules solaires ni de puces dans nos ordinateurs.'
+      },
+      {
+        jour_mois: '15-12',
+        annee: '1832',
+        theme: 'tech',
+        emoji: '🗼',
+        titre: 'L\'ingénieur qui domptait le vent avec des triangles',
+        texte: 'Naissance de Gustave Eiffel. Avant de construire la célèbre tour, il révolutionne les ponts métalliques et les viaducs grâce à ses calculs précis de résistance des matériaux et de prise au vent.',
+        lien_concret: 'BTP, charpente métallique, chaudronnerie : la triangulation reste la règle d\'or pour construire solide et léger !'
+      },
+      {
+        jour_mois: '17-12',
+        annee: '1903',
+        theme: 'tech',
+        emoji: '✈️',
+        titre: 'Des réparateurs de vélos qui inventent l\'avion',
+        texte: 'Orville et Wilbur Wright réussissent le premier vol motorisé et contrôlé d\'un engin plus lourd que l\'air : 12 secondes et 37 mètres. Leur atelier de cycles leur a servi de bureau d\'études et de soufflerie !',
+        lien_concret: 'Un bel exemple qu\'un savoir-faire manuel pointu combiné à des essais rigoureux peut littéralement changer le monde.'
+      },
+      {
+        jour_mois: '18-12',
+        annee: '1856',
+        theme: 'maths',
+        emoji: '🔌',
+        titre: 'Qui a découvert le grain d\'électricité ?',
+        texte: 'Naissance de J. J. Thomson, le physicien qui découvrira l\'électron en 1897 — prouvant que l\'atome n\'était pas une bille indivisible, mais un jeu de briques bien plus petites.',
+        lien_concret: 'Un courant électrique dans un câble, c\'est tout simplement un gigantesque fleuve d\'électrons mis en mouvement !'
+      },
+      {
+        jour_mois: '19-12',
+        annee: '1972',
+        theme: 'espace',
+        emoji: '🌕',
+        titre: 'Les derniers pas humains sur la Lune',
+        texte: 'Amerrissage réussi de la mission Apollo 17 dans l\'océan Pacifique. Depuis ce jour, aucun être humain n\'a reposé le pied sur un autre astre… pour l\'instant !',
+        lien_concret: 'Les roches lunaires rapportées sont encore analysées aujourd\'hui grâce à des instruments bien plus précis qu\'en 1972.'
+      },
+      {
+        jour_mois: '20-12',
+        annee: '1990',
+        theme: 'tech',
+        emoji: '💻',
+        titre: 'Le tout premier site web de l\'histoire',
+        texte: 'Au CERN, Tim Berners-Lee met en ligne la première page du World Wide Web sur un ordinateur NeXT portant l\'étiquette : « Ne pas éteindre, cette machine est un serveur ! ».',
+        lien_concret: 'HTML, liens cliquables, URL : ce que tu utilises exactement en ouvrant ce calendrier aujourd\'hui vient de ce premier prototype !'
+      },
+
+      // --- Dates cultes de démonstration ---
+      {
+        jour_mois: '14-03',
+        annee: '1988',
+        theme: 'maths',
+        emoji: '🥧',
+        titre: 'Pourquoi la journée de Pi tombe aujourd\'hui ?',
+        texte: 'En notation américaine, le 14 mars s\'écrit 3/14 — les trois premiers chiffres de π (3,14159…). Le physicien Larry Shaw lance la fête à San Francisco en distribuant des tartes (pie en anglais) !',
+        lien_concret: 'Sans π, impossible de calculer la longueur d\'une courroie, le volume d\'un cylindre de moteur ou la courbe d\'un rond-point.'
+      },
+      {
+        jour_mois: '10-12',
+        annee: '1815',
+        theme: 'maths',
+        emoji: '👩‍💻',
+        titre: 'La toute première programmeuse de l\'histoire',
+        texte: 'Naissance d\'Ada Lovelace. Près d\'un siècle avant les ordinateurs électroniques, elle écrit un véritable algorithme pour la machine mécanique de Babbage et prévoit qu\'elle pourra même composer de la musique.',
+        lien_concret: 'Boucles, conditions, variables : chaque jeu vidéo ou robot industriel parle encore la logique qu\'elle a imaginée.'
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * ÉTAT DE L'APPLICATION
+     * =========================================================================
+     */
+    const state = {
+      activeData: [...FAITS_SCIENCES],
+      isCustomCsv: false,
+      activeTheme: 'all', // 'all' ou clé de THEMES
+      // Date de référence ancrée sur le jour réel à midi pour éviter tout bug DST
+      today: normalizeDate(new Date()),
+      currentWeekStart: null, // lundi de la semaine affichée
+    };
+
+    /**
+     * Normalise une date à midi (heure locale) pour sécuriser les calculs de jours/semaines
+     */
+    function normalizeDate(d) {
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 0, 0);
+    }
+
+    /**
+     * Retourne le lundi de la semaine correspondant à la date donnée
+     */
+    function getMonday(date) {
+      const d = normalizeDate(date);
+      const day = d.getDay(); // 0 = Dimanche, 1 = Lundi ...
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      return d;
+    }
+
+    /**
+     * Calcule le numéro de semaine ISO 8601 exact (gère le passage décembre/janvier)
+     */
+    function getISOWeekNumber(date) {
+      const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+      const dayNum = d.getUTCDay() || 7;
+      d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+      return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+    }
+
+    /**
+     * Formate une date en 'JJ-MM'
+     */
+    function toDayMonthKey(date) {
+      const jj = String(date.getDate()).padStart(2, '0');
+      const mm = String(date.getMonth() + 1).padStart(2, '0');
+      return `${jj}-${mm}`;
+    }
+
+    /**
+     * Vérifie si deux dates correspondent au même jour civil
+     */
+    function isSameCalendarDay(a, b) {
+      return a.getFullYear() === b.getFullYear() &&
+             a.getMonth() === b.getMonth() &&
+             a.getDate() === b.getDate();
+    }
+
+    /**
+     * Formate l'intervalle d'une semaine : ex. « 21 déc. – 27 déc. 2026 » ou « 28 déc. 2026 – 3 janv. 2027 »
+     */
+    function formatWeekRange(monday) {
+      const sunday = new Date(monday);
+      sunday.setDate(monday.getDate() + 6);
+
+      const startDay = monday.getDate();
+      const startMonth = MOIS_COURTS[monday.getMonth()];
+      const startYear = monday.getFullYear();
+
+      const endDay = sunday.getDate();
+      const endMonth = MOIS_COURTS[sunday.getMonth()];
+      const endYear = sunday.getFullYear();
+
+      if (startYear !== endYear) {
+        return `${startDay} ${startMonth} ${startYear} – ${endDay} ${endMonth} ${endYear}`;
+      }
+      return `${startDay} ${startMonth} – ${endDay} ${endMonth} ${endYear}`;
+    }
+
+    /**
+     * Retourne les 7 objets Date (lundi à dimanche) de la semaine courante
+     */
+    function getWeekDays(monday) {
+      const days = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        days.push(d);
+      }
+      return days;
+    }
+
+    /**
+     * Échappe les caractères HTML pour éviter toute injection depuis un CSV externe
+     */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    /**
+     * =========================================================================
+     * RENDU DE L'INTERFACE
+     * =========================================================================
+     */
+    function renderAll() {
+      const monday = state.currentWeekStart;
+      const weekDays = getWeekDays(monday);
+      const isoWeek = getISOWeekNumber(monday);
+
+      // Mise à jour de l'en-tête de semaine
+      document.getElementById('week-iso-badge').textContent = `Semaine ${isoWeek}`;
+      document.getElementById('week-range-label').textContent = formatWeekRange(monday);
+
+      // Indicateur CSV actif
+      const csvBadge = document.getElementById('week-source-indicator');
+      if (state.isCustomCsv) {
+        csvBadge.classList.remove('hidden');
+      } else {
+        csvBadge.classList.add('hidden');
+      }
+
+      // Bouton flottant / rapide "Aller à aujourd'hui"
+      const currentMonday = getMonday(state.today);
+      const isCurrentWeek = isSameCalendarDay(monday, currentMonday);
+      const scrollTodayBtn = document.getElementById('btn-scroll-today');
+      scrollTodayBtn.classList.toggle('hidden', isCurrentWeek);
+      scrollTodayBtn.classList.toggle('inline-flex', !isCurrentWeek);
+
+      // Calcul des faits de la semaine affichée
+      const weekKeys = new Set(weekDays.map(d => toDayMonthKey(d)));
+      const factsInWeek = state.activeData.filter(f => weekKeys.has(f.jour_mois));
+
+      renderFilterBar(factsInWeek);
+      renderFeed(weekDays, factsInWeek);
+    }
+
+    /**
+     * Affiche le bandeau de pastilles filtres avec compteur dynamique
+     */
+    function renderFilterBar(factsInWeek) {
+      const bar = document.getElementById('filter-bar');
+      const counts = { all: factsInWeek.length };
+      Object.keys(THEMES).forEach(k => { counts[k] = 0; });
+
+      factsInWeek.forEach(f => {
+        if (counts[f.theme] !== undefined) counts[f.theme]++;
+      });
+
+      const items = [
+        { key: 'all', label: 'Tous', emoji: '✨', color: '#1E1B2E', bg: '#FFFFFF' },
+        ...Object.entries(THEMES).map(([key, t]) => ({
+          key,
+          label: t.label,
+          emoji: t.emoji,
+          color: t.color,
+          bg: t.bg
+        }))
+      ];
+
+      bar.innerHTML = items.map(item => {
+        const isActive = state.activeTheme === item.key;
+        const count = counts[item.key] || 0;
+        const activeStyle = isActive
+          ? `background-color:${item.color}; color:#FFFFFF; border-color:${item.color};`
+          : `background-color:#FFFFFF; color:#1E1B2E; border-color:#E5E1EC;`;
+
+        return `
+          <button
+            type="button"
+            data-theme-filter="${item.key}"
+            style="${activeStyle}"
+            class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border-2 text-xs font-bold transition-all active:scale-95 shadow-sm"
+          >
+            <span>${item.emoji}</span>
+            <span>${escapeHtml(item.label)}</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[10px] leading-none ${isActive ? 'bg-white/25 text-white' : 'bg-lab-bg text-lab-muted'}">
+              ${count}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      bar.querySelectorAll('button[data-theme-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTheme = btn.dataset.themeFilter;
+          renderAll();
+        });
+      });
+    }
+
+    /**
+     * Affiche la liste des 7 jours et leurs cartes de faits
+     */
+    function renderFeed(weekDays, factsInWeek) {
+      const feed = document.getElementById('calendar-feed');
+      let html = '';
+      let displayedCount = 0;
+
+      weekDays.forEach((dateObj, idx) => {
+        const key = toDayMonthKey(dateObj);
+        const isToday = isSameCalendarDay(dateObj, state.today);
+        const dayName = JOURS_SEMAINE[dateObj.getDay()];
+        const dayLabel = `${dayName} ${dateObj.getDate()} ${MOIS_COURTS[dateObj.getMonth()]}`;
+
+        let dayFacts = factsInWeek.filter(f => f.jour_mois === key);
+        if (state.activeTheme !== 'all') {
+          dayFacts = dayFacts.filter(f => f.theme === state.activeTheme);
+          // Si un filtre thématique est actif, masquer les jours sans correspondance
+          if (dayFacts.length === 0) return;
+        }
+
+        displayedCount += dayFacts.length;
+
+        html += `
+          <section
+            ${isToday ? 'id="today-section"' : ''}
+            class="animate-card"
+            style="animation-delay: ${Math.min(idx * 35, 220)}ms;"
+          >
+            <!-- En-tête du jour -->
+            <div class="flex items-center justify-between gap-2 mb-2 px-1">
+              <div class="flex items-center gap-2">
+                <h3 class="font-display text-xs sm:text-sm font-bold uppercase tracking-wider ${isToday ? 'text-theme-maths' : 'text-lab-muted'}">
+                  ${escapeHtml(dayLabel)}
+                </h3>
+                ${isToday ? `
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-theme-maths text-white text-[10px] font-bold uppercase tracking-wider shadow-sm">
+                    <span class="w-1.5 h-1.5 rounded-full bg-white pulse-dot"></span>
+                    Aujourd'hui
+                  </span>
+                ` : ''}
+              </div>
+              ${dayFacts.length > 1 ? `
+                <span class="text-[11px] font-bold text-lab-muted bg-white px-2 py-0.5 rounded-full border border-lab-border">
+                  ${dayFacts.length} faits
+                </span>
+              ` : ''}
+            </div>
+
+            <!-- Cartes du jour -->
+            <div class="space-y-3">
+              ${dayFacts.length > 0
+                ? dayFacts.map(fact => renderFactCard(fact, isToday)).join('')
+                : renderEmptyDayCard(isToday)
+              }
+            </div>
+          </section>
+        `;
+      });
+
+      // Si un filtre actif ne donne aucun résultat cette semaine
+      if (state.activeTheme !== 'all' && displayedCount === 0) {
+        const t = THEMES[state.activeTheme];
+        html = `
+          <div class="bg-white rounded-3xl border-2 border-dashed border-lab-border p-8 text-center animate-card">
+            <div class="text-4xl mb-2">${t ? t.emoji : '🔍'}</div>
+            <h3 class="font-display font-bold text-lab-ink text-base">
+              Pas de fait « ${escapeHtml(t ? t.label : '')} » cette semaine
+            </h3>
+            <p class="text-xs text-lab-muted mt-1 mb-4">
+              Essaie un autre thème ou explore la semaine suivante !
+            </p>
+            <button id="btn-clear-filter" type="button"
+              class="px-4 py-2 rounded-full bg-lab-ink text-white text-xs font-bold bento-btn">
+              Afficher tous les thèmes
+            </button>
+          </div>
+        `;
+      }
+
+      feed.innerHTML = html;
+
+      // Écouteurs des boutons "Copier"
+      feed.querySelectorAll('button[data-copy-text]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          copyToClipboard(btn.dataset.copyText);
+        });
+      });
+
+      // Écouteur du bouton "Afficher tous les thèmes" si présent
+      const clearBtn = document.getElementById('btn-clear-filter');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          state.activeTheme = 'all';
+          renderAll();
+        });
+      }
+    }
+
+    /**
+     * Génère le HTML d'une carte de fait scientifique
+     */
+    function renderFactCard(fact, isToday) {
+      const theme = THEMES[fact.theme] || THEMES.tech;
+      const shareText = `[${fact.jour_mois} · ${fact.annee}] ${fact.emoji} ${fact.titre}\n${fact.texte}\n🔧 Dans la vraie vie : ${fact.lien_concret}`;
+
+      const borderStyle = isToday
+        ? `border-color:${theme.color}; border-width:2.5px;`
+        : `border-color:#E5E1EC; border-width:2px;`;
+
+      return `
+        <article
+          class="bg-white rounded-3xl p-4 sm:p-5 bento-card relative overflow-hidden"
+          style="${borderStyle}"
+        >
+          <!-- Barre d'accent en haut pour le jour actuel -->
+          ${isToday ? `<div class="absolute top-0 left-0 right-0 h-1.5" style="background-color:${theme.color};"></div>` : ''}
+
+          <!-- Ligne supérieure : Badge thème + Année + Emoji -->
+          <div class="flex items-start justify-between gap-3 mb-2.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold"
+                style="background-color:${theme.bg}; color:${theme.color};"
+              >
+                <span>${escapeHtml(theme.label)}</span>
+              </span>
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-display font-bold bg-lab-bg text-lab-ink border border-lab-border">
+                ${escapeHtml(fact.annee)}
+              </span>
+            </div>
+            <div class="text-3xl sm:text-4xl leading-none select-none shrink-0" aria-hidden="true">
+              ${escapeHtml(fact.emoji)}
+            </div>
+          </div>
+
+          <!-- Titre accrocheur -->
+          <h4 class="font-display text-lg sm:text-[19px] font-bold text-lab-ink leading-snug mb-2">
+            ${escapeHtml(fact.titre)}
+          </h4>
+
+          <!-- Texte court -->
+          <p class="text-[13.5px] sm:text-sm text-lab-muted leading-relaxed mb-3.5">
+            ${escapeHtml(fact.texte)}
+          </p>
+
+          <!-- Encadré teinté "Dans la vraie vie" -->
+          <div
+            class="rounded-2xl p-3 text-xs sm:text-[13px] leading-relaxed mb-3"
+            style="background-color:${theme.bg}; border: 1px solid ${theme.border};"
+          >
+            <span class="font-display font-bold" style="color:${theme.color};">🔧 Dans la vraie vie :</span>
+            <span class="text-lab-ink/90"> ${escapeHtml(fact.lien_concret)}</span>
+          </div>
+
+          <!-- Barre d'action discrète -->
+          <div class="flex items-center justify-end">
+            <button
+              type="button"
+              data-copy-text="${escapeHtml(shareText)}"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-lab-bg hover:bg-gray-100 border border-lab-border text-[11px] font-bold text-lab-muted hover:text-lab-ink transition-colors active:scale-95"
+            >
+              <span>📋</span>
+              <span>Copier</span>
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    /**
+     * État vide bienveillant pour un jour sans anecdote dans la base
+     */
+    function renderEmptyDayCard(isToday) {
+      return `
+        <div class="rounded-3xl p-4 bg-white/75 border-2 border-dashed ${isToday ? 'border-theme-maths/50' : 'border-lab-border'} flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-2xl bg-lab-bg border border-lab-border flex items-center justify-center text-xl shrink-0">
+            ✍️
+          </div>
+          <p class="text-xs sm:text-[13px] text-lab-muted leading-snug">
+            <strong class="text-lab-ink">Pas encore d'anecdote pour ce jour</strong> — et si ta classe écrivait la prochaine ?
+          </p>
+        </div>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * UTILITAIRES : COPIE & TOAST
+     * =========================================================================
+     */
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const textEl = document.getElementById('toast-text');
+      textEl.textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-4');
+      }, 2200);
+    }
+
+    function copyToClipboard(text) {
+      // Utilisation de execCommand pour une compatibilité maximale (y compris en iframe mobile)
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(textarea);
+        if (ok) {
+          showToast('Copié ! Prêt à partager');
+        } else {
+          showToast('Impossible de copier automatiquement');
+        }
+      } catch (err) {
+        showToast('Impossible de copier automatiquement');
+      }
+    }
+
+    /**
+     * =========================================================================
+     * GESTION CSV (Import robuste avec guillemets + Export modèle)
+     * =========================================================================
+     */
+    function parseCsvLine(line, delimiter) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        const next = line[i + 1];
+
+        if (ch === '"') {
+          if (inQuotes && next === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === delimiter && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function parseCsvText(rawText) {
+      // Supprime le BOM UTF-8 éventuel
+      const clean = rawText.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      const lines = clean.split('\n').filter(l => l.trim().length > 0);
+      if (lines.length < 2) return [];
+
+      // Détection automatique du séparateur (; ou ,)
+      const headerLine = lines[0];
+      const semiCount = (headerLine.match(/;/g) || []).length;
+      const commaCount = (headerLine.match(/,/g) || []).length;
+      const delimiter = semiCount >= commaCount ? ';' : ',';
+
+      const headers = parseCsvLine(headerLine, delimiter).map(h => h.toLowerCase().trim());
+      const records = [];
+
+      for (let i = 1; i < lines.length; i++) {
+        const values = parseCsvLine(lines[i], delimiter);
+        if (values.length < 3) continue;
+
+        const row = {};
+        headers.forEach((h, idx) => {
+          row[h] = values[idx] !== undefined ? values[idx] : '';
+        });
+
+        // Normalisation des clés pour être souple avec les en-têtes
+        const jourMois = (row.jour_mois || row.date || '').trim();
+        if (!jourMois) continue;
+
+        const themeRaw = (row.theme || row.categorie || 'tech').toLowerCase().trim();
+        const theme = THEMES[themeRaw] ? themeRaw : 'tech';
+
+        records.push({
+          jour_mois: jourMois,
+          annee: row.annee || '—',
+          theme,
+          emoji: row.emoji || THEMES[theme].emoji,
+          titre: row.titre || 'Fait scientifique',
+          texte: row.texte || '',
+          lien_concret: row.lien_concret || row.lien || 'À découvrir en cours de sciences !'
+        });
+      }
+      return records;
+    }
+
+    function downloadCsvTemplate() {
+      const headers = ['jour_mois', 'annee', 'theme', 'emoji', 'titre', 'texte', 'lien_concret'];
+      const sampleRows = FAITS_SCIENCES.slice(0, 4);
+      const escapeCsv = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+      const csvLines = [
+        headers.join(';'),
+        ...sampleRows.map(r => headers.map(h => escapeCsv(r[h])).join(';'))
+      ];
+
+      // BOM UTF-8 pour ouverture directe et propre dans Excel / LibreOffice Calc
+      const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'modele_calendrier_sciences.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('Modèle CSV téléchargé !');
+    }
+
+    /**
+     * =========================================================================
+     * NAVIGATION & MODALE
+     * =========================================================================
+     */
+    function jumpToDate(targetDate, scrollToTodaySection = false) {
+      state.currentWeekStart = getMonday(targetDate);
+      state.activeTheme = 'all';
+      renderAll();
+
+      if (scrollToTodaySection) {
+        setTimeout(() => {
+          const el = document.getElementById('today-section');
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 60);
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function openProfModal() {
+      const modal = document.getElementById('prof-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeProfModal() {
+      const modal = document.getElementById('prof-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    /**
+     * =========================================================================
+     * INITIALISATION
+     * =========================================================================
+     */
+    function init() {
+      state.currentWeekStart = getMonday(state.today);
+      renderAll();
+
+      // Navigation semaines
+      document.getElementById('btn-prev-week').addEventListener('click', () => {
+        const prev = new Date(state.currentWeekStart);
+        prev.setDate(prev.getDate() - 7);
+        state.currentWeekStart = prev;
+        renderAll();
+      });
+
+      document.getElementById('btn-next-week').addEventListener('click', () => {
+        const next = new Date(state.currentWeekStart);
+        next.setDate(next.getDate() + 7);
+        state.currentWeekStart = next;
+        renderAll();
+      });
+
+      document.getElementById('btn-today-week').addEventListener('click', () => {
+        jumpToDate(state.today, true);
+      });
+
+      document.getElementById('btn-scroll-today').addEventListener('click', () => {
+        jumpToDate(state.today, true);
+      });
+
+      // Raccourcis 14 mars (Pi Day)
+      const goToPiDay = () => {
+        const piDate = new Date(state.today.getFullYear(), 2, 14, 12, 0, 0); // 14 mars
+        closeProfModal();
+        jumpToDate(piDate, false);
+        showToast('Semaine du 14 mars (Pi Day) 🥧');
+      };
+      document.getElementById('btn-jump-pi-top').addEventListener('click', goToPiDay);
+      document.getElementById('btn-jump-pi-modal').addEventListener('click', goToPiDay);
+
+      // Modale Mode Prof
+      document.getElementById('btn-open-prof').addEventListener('click', openProfModal);
+      document.getElementById('btn-close-prof').addEventListener('click', closeProfModal);
+      document.getElementById('prof-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'prof-modal') closeProfModal();
+      });
+
+      // Import CSV local
+      const csvInput = document.getElementById('csv-file-input');
+      const csvStatus = document.getElementById('csv-status-msg');
+      const resetBtn = document.getElementById('btn-reset-data');
+
+      csvInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = parseCsvText(ev.target.result);
+            if (parsed.length === 0) {
+              csvStatus.textContent = '⚠️ Aucune ligne valide trouvée. Vérifiez les colonnes du modèle.';
+              csvStatus.className = 'text-xs font-semibold mt-2.5 text-theme-hasard block';
+              return;
+            }
+            state.activeData = parsed;
+            state.isCustomCsv = true;
+            csvStatus.textContent = `✅ ${parsed.length} fait(s) chargé(s) depuis « ${file.name} ».`;
+            csvStatus.className = 'text-xs font-semibold mt-2.5 text-theme-nature block';
+            resetBtn.classList.remove('hidden');
+            renderAll();
+            showToast(`${parsed.length} faits CSV importés !`);
+          } catch (err) {
+            csvStatus.textContent = '⚠️ Erreur lors de la lecture du fichier CSV.';
+            csvStatus.className = 'text-xs font-semibold mt-2.5 text-theme-hasard block';
+          }
+        };
+        reader.readAsText(file, 'UTF-8');
+        csvInput.value = '';
+      });
+
+      // Réinitialiser aux données intégrées
+      resetBtn.addEventListener('click', () => {
+        state.activeData = [...FAITS_SCIENCES];
+        state.isCustomCsv = false;
+        resetBtn.classList.add('hidden');
+        csvStatus.classList.add('hidden');
+        renderAll();
+        showToast('Données intégrées restaurées');
+      });
+
+      // Télécharger le modèle CSV
+      document.getElementById('btn-download-template').addEventListener('click', downloadCsvTemplate);
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
