@@ -2360,16 +2360,7 @@
           
           renderAll();
           loadExternalCsv();
-          loadExternalCsv();
           showToast('↺ Données en ligne restaurées');
-```[cite: 2]
-
----
-
-### Comment vérifier tout de suite que ça marche
-1. Valide sur GitHub avec **Commit changes**, attends 1 à 2 minutes (coche verte dans **Actions**), puis ouvre ton site (ajoute `?v=4` si le cache résiste).
-2. Ouvre le panneau **⚙️ Mode Prof** tout en bas : tu dois y voir le message **`🌐 donnees.csv chargé automatiquement (20 faits).`** — si jamais tu vois `ℹ️ Données intégrées actives...`, dis-moi exactement ce qui s’affiche entre parenthèses et on corrige tout de suite.
-3. Pour tester les nouvelles fonctionnalités en vrai, remplis par exemple la ligne du **28-12** (cinéma ou rayons X) dans `donnees.csv` avec un `Source_Nom`, une `Source_URL`, une `Question`, une `Reponse` et un `Credit` : comme ton site charge `donnees.csv` avec anti-cache, les badges et la mini-devinette apparaîtront instantanément (y compris sur le tirage **🎲 Au hasard**).
         });
       }
 
