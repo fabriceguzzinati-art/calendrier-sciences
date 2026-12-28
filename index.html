@@ -679,7 +679,10 @@
 
     .card-actions {
       display: flex;
-      justify-content: flex-end;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
     }
 
     .copy-btn {
@@ -973,6 +976,98 @@
       grid-column: auto;
       padding: 0.48rem 0.85rem;
       font-size: 0.8rem;
+    }
+
+    /* =========================================================================
+       SOURCE, MINI-DEVINETTE & CRÉDIT
+       ========================================================================= */
+    .source-link {
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.4rem 0.82rem;
+      border-radius: 999px;
+      border: 1px solid var(--accent-soft-border);
+      background: var(--accent-soft);
+      color: var(--accent-primary);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      transition: all 0.2s ease;
+    }
+
+    .source-link:hover {
+      border-color: var(--accent-primary);
+    }
+
+    .copy-btn {
+      margin-left: auto;
+    }
+
+    .quiz-box {
+      margin-bottom: 0.75rem;
+      border-radius: 14px;
+      border: 1.5px dashed var(--border-color);
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+
+    .quiz-summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 0.62rem 0.85rem;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.5rem;
+      user-select: none;
+    }
+
+    .quiz-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .quiz-summary::marker {
+      content: "";
+    }
+
+    .quiz-summary::after {
+      content: "Voir";
+      flex-shrink: 0;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 0.16rem 0.52rem;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--accent-primary);
+    }
+
+    .quiz-box[open] .quiz-summary::after {
+      content: "Cacher";
+    }
+
+    .quiz-answer {
+      padding: 0.55rem 0.85rem 0.72rem;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      border-top: 1px solid var(--border-color);
+      background: var(--bg-card);
+    }
+
+    .fact-credit {
+      margin-top: 0.6rem;
+      padding-top: 0.5rem;
+      border-top: 1px solid var(--border-color);
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-align: right;
     }
     
     /* État vide */
@@ -1275,7 +1370,7 @@
       <section id="prof-panel" class="prof-panel hidden" aria-label="Outils enseignants">
         <h3>⚙️ Mode Prof — Importer vos faits (CSV)</h3>
         <p>
-          Téléchargez le modèle UTF-8 (colonnes <code>Jour_Mois;Thème;Titre;Texte;Lien_Concret;Emoji</code>), remplissez-le avec Excel ou LibreOffice Calc, puis importez-le ici pour le tester.
+          Téléchargez le modèle UTF-8 (colonnes <code>Jour_Mois,Annee,Thème,Titre,Texte,Lien_Concret,Emoji,Source_Nom,Source_URL,Question,Reponse,Credit</code>), remplissez-le avec Excel ou LibreOffice Calc, puis importez-le ici pour le tester.
         </p>
 
         <div class="prof-actions">
@@ -1826,13 +1921,34 @@
         });
       }
 
+      function sanitizeUrl(raw) {
+        let u = String(raw || '').trim();
+        if (!u) return '';
+        if (/^www\./i.test(u)) u = 'https://' + u;
+        if (!/^https?:\/\//i.test(u)) return '';
+        return u;
+      }
+
+      function buildSourceLabel(name, url) {
+        const cleanName = String(name || '').trim();
+        const isVideo = /vid[eé]o|\bmin\b/i.test(cleanName) || /youtube\.com|youtu\.be|vimeo\.com/i.test(url);
+        const icon = isVideo ? '▶ ' : '↗ ';
+        return cleanName ? icon + cleanName : icon + 'En savoir plus';
+      }
+
       function renderFactCard(fact, isToday) {
         const cat = CATEGORIES[fact.category] || CATEGORIES.tech;
-        const snippet = [
+        const safeUrl = sanitizeUrl(fact.sourceUrl);
+        const sourceLabel = buildSourceLabel(fact.sourceName, safeUrl);
+        const hasQuiz = Boolean(fact.question && fact.answer);
+
+        const snippetLines = [
           fact.emoji + ' ' + fact.title + (fact.year ? ' (' + fact.year + ')' : ''),
           fact.text,
           '🔧 Dans la vraie vie : ' + fact.realLife
-        ].join('\n');
+        ];
+        if (safeUrl) snippetLines.push('↗ En savoir plus : ' + safeUrl);
+        const snippet = snippetLines.join('\n');
 
         return `
           <article class="fact-card ${isToday ? 'is-today' : ''}">
@@ -1856,12 +1972,25 @@
               ${escapeHtml(fact.realLife)}
             </div>
 
+            ${hasQuiz ? `
+              <details class="quiz-box">
+                <summary class="quiz-summary"><span>❓ ${escapeHtml(fact.question)}</span></summary>
+                <div class="quiz-answer"><strong>💡 Réponse :</strong> ${escapeHtml(fact.answer)}</div>
+              </details>
+            ` : ''}
+
             <div class="card-actions">
+              ${safeUrl
+                ? `<a class="source-link" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(sourceLabel)}</a>`
+                : ''
+              }
               <button type="button" class="copy-btn" data-copy="${escapeHtml(snippet)}">
                 <span>📋</span>
                 <span>Copier</span>
               </button>
             </div>
+
+            ${fact.credit ? `<div class="fact-credit">✍️ Proposé par ${escapeHtml(fact.credit)}</div>` : ''}
           </article>
         `;
       }
@@ -1989,15 +2118,48 @@
 
       function normalizeDateKey(raw) {
         const s = String(raw || '').trim();
-        const m = s.match(/^(\d{1,2})[-/](\d{1,2})$/);
-        if (!m) return s;
-        const a = m[1].padStart(2, '0');
-        const b = m[2].padStart(2, '0');
-        // Accepte MM-JJ ou JJ-MM (si le 2e nombre > 12, c'est forcément MM-JJ)
-        if (Number(m[1]) > 12) return b + '-' + a;
-        if (Number(m[2]) > 12) return a + '-' + b;
-        // Par défaut pour le format français Jour_Mois : JJ-MM -> MM-DD
-        return b + '-' + a;
+        let m = s.match(/^(\d{1,2})[-/](\d{1,2})$/);
+        if (m) {
+          const a = m[1].padStart(2, '0');
+          const b = m[2].padStart(2, '0');
+          if (Number(m[1]) > 12) return b + '-' + a;
+          if (Number(m[2]) > 12) return a + '-' + b;
+          return b + '-' + a;
+        }
+        // Format Excel français JJ/MM/AAAA
+        m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/]\d{2,4}$/);
+        if (m) {
+          const a = m[1].padStart(2, '0');
+          const b = m[2].padStart(2, '0');
+          return Number(m[2]) > 12 ? a + '-' + b : b + '-' + a;
+        }
+        // Format ISO AAAA-MM-JJ
+        m = s.match(/^\d{4}[-/](\d{1,2})[-/](\d{1,2})$/);
+        if (m) {
+          return m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0');
+        }
+        // Format texte Excel type "21-déc", "01-janv", "14 mars"
+        const clean = s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        m = clean.match(/^(\d{1,2})[-/\s]+([a-z]+)\.?$/);
+        if (m) {
+          const day = m[1].padStart(2, '0');
+          const mon = m[2];
+          let mm = '';
+          if (mon.startsWith('jan')) mm = '01';
+          else if (mon.startsWith('fev')) mm = '02';
+          else if (mon.startsWith('mar')) mm = '03';
+          else if (mon.startsWith('avr')) mm = '04';
+          else if (mon.startsWith('mai')) mm = '05';
+          else if (mon.startsWith('juil') || mon.startsWith('jul')) mm = '07';
+          else if (mon.startsWith('juin') || mon.startsWith('jun')) mm = '06';
+          else if (mon.startsWith('aou')) mm = '08';
+          else if (mon.startsWith('sep')) mm = '09';
+          else if (mon.startsWith('oct')) mm = '10';
+          else if (mon.startsWith('nov')) mm = '11';
+          else if (mon.startsWith('dec')) mm = '12';
+          if (mm) return mm + '-' + day;
+        }
+        return s;
       }
 
       function parseCsvLine(line, delimiter) {
@@ -2051,20 +2213,25 @@
             emoji: row.emoji || CATEGORIES[category].emoji,
             title: row.titre || 'Fait scientifique',
             text: row.texte || '',
-            realLife: row.lien_concret || row.lien || 'À relier à vos cours et ateliers !'
+            realLife: row.lien_concret || row.lien || 'À relier à vos cours et ateliers !',
+            sourceName: row.source_nom || row.source || '',
+            sourceUrl: row.source_url || row.url || '',
+            question: row.question || '',
+            answer: row.reponse || '',
+            credit: row.credit || row.propose_par || ''
           });
         }
         return items;
       }
 
       function downloadCsvTemplate() {
-        const header = 'Jour_Mois;Thème;Titre;Texte;Lien_Concret;Emoji';
+        const header = 'Jour_Mois,Annee,Thème,Titre,Texte,Lien_Concret,Emoji,Source_Nom,Source_URL,Question,Reponse,Credit';
         const samples = [
-          ['14-03', 'Maths', 'Pourquoi la journée de Pi tombe aujourd’hui ?', 'En notation américaine, le 14 mars s’écrit 3/14 — les premiers chiffres de π !', 'Indispensable pour calculer la longueur d’une courroie ou le volume d’un cylindre.', '🥧'],
-          ['23-12', 'Inventions & Tech', 'Le tout premier transistor', 'En 1947, le transistor remplace les grosses ampoules brûlantes des vieilles radios.', 'Ton smartphone en contient des milliards !', '⚡']
+          ['14-03', '1988', 'Maths', 'Pourquoi la journée de Pi tombe aujourd’hui ?', 'En notation américaine, le 14 mars s’écrit 3/14 — les premiers chiffres de π !', 'Indispensable pour calculer la longueur d’une courroie ou le volume d’un cylindre.', '🥧', 'Lumni', 'https://www.lumni.fr', 'Quelle lettre grecque note Pi ?', 'π (pi), qui vaut environ 3,14.', 'CDI'],
+          ['23-12', '1947', 'Tech', 'Le tout premier transistor', 'En 1947, le transistor remplace les grosses ampoules brûlantes des vieilles radios.', 'Ton smartphone en contient des milliards !', '⚡', '', '', '', '', '']
         ];
         const esc = v => '"' + String(v).replace(/"/g, '""') + '"';
-        const content = '\uFEFF' + [header, ...samples.map(r => r.map(esc).join(';'))].join('\r\n');
+        const content = '\uFEFF' + [header, ...samples.map(r => r.map(esc).join(','))].join('\r\n');
         const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -2089,6 +2256,30 @@
         } catch (e) { /* ignore */ }
       }
 
+      async function loadExternalCsv() {
+        const statusEl = document.getElementById('prof-status');
+        if (state.isCustomCsv) return;
+        try {
+          const res = await fetch('donnees.csv?t=' + Date.now(), { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const text = await res.text();
+          const parsed = parseCsv(text);
+          if (parsed.length === 0) throw new Error('CSV vide ou invalide');
+          state.facts = parsed;
+          renderAll();
+          if (statusEl) {
+            statusEl.textContent = '🌐 donnees.csv chargé automatiquement (' + parsed.length + ' faits).';
+            statusEl.classList.remove('hidden');
+          }
+        } catch (err) {
+          console.info('Fallback sur les données intégrées :', err.message);
+          if (statusEl) {
+            statusEl.textContent = 'ℹ️ Données intégrées actives (donnees.csv non chargé : ' + err.message + ').';
+            statusEl.classList.remove('hidden');
+          }
+        }
+      }
+
       /* =======================================================================
          INITIALISATION
          ======================================================================= */
@@ -2097,6 +2288,7 @@
         loadSavedCustomFacts();
         state.currentWeekStart = getMonday(state.today);
         renderAll();
+        loadExternalCsv();
 
         document.getElementById('btn-prev-week').addEventListener('click', () => {
           const d = new Date(state.currentWeekStart);
@@ -2165,9 +2357,19 @@
           try {
             localStorage.removeItem(STORAGE_FACTS_KEY);
           } catch (err) { /* ignore */ }
-          statusEl.classList.add('hidden');
+          
           renderAll();
-          showToast('↺ Données intégrées restaurées');
+          loadExternalCsv();
+          loadExternalCsv();
+          showToast('↺ Données en ligne restaurées');
+```[cite: 2]
+
+---
+
+### Comment vérifier tout de suite que ça marche
+1. Valide sur GitHub avec **Commit changes**, attends 1 à 2 minutes (coche verte dans **Actions**), puis ouvre ton site (ajoute `?v=4` si le cache résiste).
+2. Ouvre le panneau **⚙️ Mode Prof** tout en bas : tu dois y voir le message **`🌐 donnees.csv chargé automatiquement (20 faits).`** — si jamais tu vois `ℹ️ Données intégrées actives...`, dis-moi exactement ce qui s’affiche entre parenthèses et on corrige tout de suite.
+3. Pour tester les nouvelles fonctionnalités en vrai, remplis par exemple la ligne du **28-12** (cinéma ou rayons X) dans `donnees.csv` avec un `Source_Nom`, une `Source_URL`, une `Question`, une `Reponse` et un `Credit` : comme ton site charge `donnees.csv` avec anti-cache, les badges et la mini-devinette apparaîtront instantanément (y compris sur le tirage **🎲 Au hasard**).
         });
       }
 
