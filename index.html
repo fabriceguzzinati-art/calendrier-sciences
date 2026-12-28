@@ -864,6 +864,116 @@
       letter-spacing: 0.04em;
       color: var(--text-secondary);
     }
+
+    /* =========================================================================
+       BOUTON & ENCART « AU HASARD »
+       ========================================================================= */
+    .btn.btn-random {
+      grid-column: 1 / -1;
+      background: var(--cat-tech-bg);
+      border-color: var(--cat-tech-border);
+      color: #C2410C;
+    }
+
+    [data-theme="dark"] .btn.btn-random {
+      color: var(--brand-orange);
+    }
+
+    .btn.btn-random:hover {
+      border-color: var(--brand-orange);
+      background: var(--cat-tech-bg);
+    }
+
+    .random-spotlight {
+      margin-bottom: 1.15rem;
+      padding: 0.9rem;
+      border-radius: 24px;
+      background: var(--cat-tech-bg);
+      border: 2px solid var(--brand-orange);
+      box-shadow: var(--shadow-card);
+      animation: fadeUp 0.25s ease-out both;
+    }
+
+    .random-spotlight-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .random-spotlight-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #C2410C;
+    }
+
+    [data-theme="dark"] .random-spotlight-title {
+      color: var(--brand-orange);
+    }
+
+    .random-date-tag {
+      padding: 0.14rem 0.52rem;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--cat-tech-border);
+      color: var(--text-primary);
+      font-size: 0.72rem;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .random-spotlight-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .btn-mini {
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 0.32rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--cat-tech-border);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.12s ease;
+    }
+
+    .btn-mini:hover {
+      border-color: var(--brand-orange);
+    }
+
+    .btn-mini:active {
+      transform: scale(0.96);
+    }
+
+    .random-spotlight .fact-card {
+      border-width: 1.5px;
+      box-shadow: none;
+    }
+
+    .empty-card-action {
+      align-items: flex-start;
+    }
+
+    .empty-body {
+      flex: 1;
+    }
+
+    .btn.empty-random-btn {
+      grid-column: auto;
+      padding: 0.48rem 0.85rem;
+      font-size: 0.8rem;
+    }
     
     /* État vide */
     .empty-card {
@@ -1135,7 +1245,10 @@
         <button id="btn-return-week" type="button" class="btn btn-primary btn-return-week hidden">
           ↺ Revenir à cette semaine
         </button>
-      </div>
+        <button id="btn-random-fact" type="button" class="btn btn-random">
+          🎲 Au hasard
+        </button>
+       </div>
     </section>
 
     <!-- FILTRES PAR CATÉGORIE -->
@@ -1144,6 +1257,8 @@
     </nav>
 
     <!-- LISTE DES 7 JOURS -->
+    <!-- ENCART PÉPITE AU HASARD -->
+    <section id="random-spotlight" class="random-spotlight hidden" aria-live="polite" aria-label="Anecdote tirée au hasard"></section>
     <main id="calendar-feed" class="feed">
       <!-- Généré par JS -->
     </main>
@@ -1429,7 +1544,8 @@
         currentWeekStart: null,
         activeCategory: 'all',
         facts: [...BUILT_IN_FACTS],
-        isCustomCsv: false
+        isCustomCsv: false,
+        lastRandomKey: null
       };
 
       /* =======================================================================
@@ -1705,6 +1821,9 @@
             renderAll();
           });
         }
+        feed.querySelectorAll('.empty-random-btn').forEach(btn => {
+          btn.addEventListener('click', pickRandomFact);
+        });
       }
 
       function renderFactCard(fact, isToday) {
@@ -1749,14 +1868,71 @@
 
       function renderEmptyDay() {
         return `
-          <div class="empty-card">
-            <div class="empty-icon">✍️</div>
-            <div>
-              <strong style="color:var(--text-primary);">Jour libre — à compléter en classe !</strong><br>
-              Explore une autre semaine ou ajoute le tien via le <strong>Mode Prof</strong> en bas de page.
+          <div class="empty-card empty-card-action">
+            <div class="empty-icon">🎲</div>
+            <div class="empty-body">
+              <strong style="color:var(--text-primary);">Rien de prévu aujourd’hui…</strong><br>
+              <span>Pioche une pépite d’un autre jour de l’année en attendant !</span>
+              <div style="margin-top:0.55rem;">
+                <button type="button" class="btn btn-random empty-random-btn">🎲 Découvrir une anecdote</button>
+              </div>
             </div>
           </div>
         `;
+      }
+
+      function formatMMDDLabel(mmdd) {
+        const parts = String(mmdd || '').split('-');
+        if (parts.length !== 2) return '';
+        const monthIdx = parseInt(parts[0], 10) - 1;
+        const dayNum = parseInt(parts[1], 10);
+        if (isNaN(dayNum) || monthIdx < 0 || monthIdx > 11) return mmdd;
+        return dayNum + ' ' + MONTHS_SHORT[monthIdx];
+      }
+
+      function factUniqueKey(f) {
+        return f.date + '|' + f.year + '|' + f.title;
+      }
+
+      function pickRandomFact() {
+        const box = document.getElementById('random-spotlight');
+        if (!box || !state.facts.length) return;
+
+        let candidates = state.facts;
+        if (state.facts.length > 1 && state.lastRandomKey) {
+          candidates = state.facts.filter(f => factUniqueKey(f) !== state.lastRandomKey);
+          if (!candidates.length) candidates = state.facts;
+        }
+
+        const picked = candidates[Math.floor(Math.random() * candidates.length)];
+        state.lastRandomKey = factUniqueKey(picked);
+        const dateLabel = formatMMDDLabel(picked.date);
+
+        box.innerHTML = `
+          <div class="random-spotlight-header">
+            <div class="random-spotlight-title">
+              <span>🎲 Pépite au hasard</span>
+              ${dateLabel ? `<span class="random-date-tag">${escapeHtml(dateLabel)}</span>` : ''}
+            </div>
+            <div class="random-spotlight-actions">
+              <button type="button" id="btn-random-again" class="btn-mini">🎲 Autre</button>
+              <button type="button" id="btn-random-close" class="btn-mini" aria-label="Fermer l’anecdote au hasard">✕</button>
+            </div>
+          </div>
+          ${renderFactCard(picked, false)}
+        `;
+
+        box.classList.remove('hidden');
+
+        box.querySelectorAll('.copy-btn').forEach(btn => {
+          btn.addEventListener('click', () => copyText(btn.dataset.copy));
+        });
+        document.getElementById('btn-random-again').addEventListener('click', pickRandomFact);
+        document.getElementById('btn-random-close').addEventListener('click', () => {
+          box.classList.add('hidden');
+        });
+
+        box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
 
       /* =======================================================================
@@ -1953,6 +2129,7 @@
           const isHidden = profPanel.classList.toggle('hidden');
           profBtn.setAttribute('aria-expanded', String(!isHidden));
         });
+        document.getElementById('btn-random-fact').addEventListener('click', pickRandomFact);
 
         document.getElementById('btn-download-csv').addEventListener('click', downloadCsvTemplate);
 
